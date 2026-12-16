@@ -6,15 +6,15 @@ OpenAI Codex проаналізував завдання, написав код,
 
 ## Ключові інструкції
 
-Це три дослівні фрагменти одного початкового промпту.
+Це дослівні фрагменти одного початкового промпту.
 
-> Сформуй оптимальний план реалізації, продумай архітектуру, технічні рішення, потенційні проблеми та edge cases.
+>Develop an optimal implementation plan, carefully considering the architecture, technical decisions, potential pitfalls, and edge cases.
 
-> Дотримуйся принципів Clean Code, KISS, DRY, YAGNI та Separation of Concerns.
+>Follow the principles of Clean Code, KISS, DRY, YAGNI, and Separation of Concerns (SoC).
 
-> Фактично запускай код і тести, досліджуй поведінку API та перевіряй свої припущення за допомогою доступних інструментів.
+>Actually execute the code and run tests, investigate API behavior, and validate your assumptions using the available tools rather than relying on speculation.
 
-> Використовуй зрозумілі назви, логічну структуру проєкту та обґрунтовані абстракції. 
+>Use clear and meaningful naming conventions, a logical project structure, and well-justified abstractions.
 
 ## Помилка AI, яку виявив браузерний тест
 
