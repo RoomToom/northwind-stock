@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Складські залишки · Northwind</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="container bar">
+      <div class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="currentColor" stroke="none"/>
+          <path d="m18 6 11 6v12l-11 6-11-6V12l11-6Zm0 24V18l11-6m-11 6L7 12m5.5-3 11 6v5" stroke="white"/>
+        </svg>
+        Northwind
+      </div>
+      <div class="sync">
+        <span id="updated"></span>
+        <button type="button" id="reload" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.2 8.2 0 1 0-.8 6M20 4v6h-6"/></svg>
+          Оновити
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1>Складські залишки</h1>
+    <noscript>Увімкніть JavaScript у браузері, щоб завантажити товари.</noscript>
+    <div id="loading" role="status" hidden>Завантажуємо каталог Northwind…</div>
+    <div id="error" role="alert" hidden>
+      <span id="error-text"></span>
+      <button id="retry" type="button">Спробувати ще раз</button>
+    </div>
+
+    <div id="catalog" hidden>
+      <dl class="summary" aria-live="polite" aria-atomic="true">
+        <div>
+          <dt>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7m4.5-2.5 9 5v4"/></svg>
+            Усього товарів
+          </dt>
+          <dd id="count"></dd>
+        </div>
+        <div class="warning">
+          <dt>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4a2 2 0 0 1 3.4 0l8.3 14a2 2 0 0 1-1.7 3H3.7A2 2 0 0 1 2 18ZM12 9v4m0 4v.2"/></svg>
+            Потребують дозамовлення
+          </dt>
+          <dd id="reorder"></dd>
+        </div>
+        <div class="value">
+          <dt>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="6" rx="7" ry="3"/><path d="M2 6v12c0 1.7 3.1 3 7 3m7-15v3M2 10c0 1.7 3.1 3 7 3m-7 1c0 1.7 3.1 3 7 3"/><circle cx="17" cy="16" r="5"/></svg>
+            Вартість залишків
+          </dt>
+          <dd><span id="total"></span> <small>USD</small></dd>
+        </div>
+      </dl>
+
+      <section class="panel" aria-label="Каталог товарів">
+        <form id="filters" role="search">
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+            <input id="search" type="search" aria-label="Пошук за назвою" placeholder="Пошук за назвою…" autocomplete="off">
+          </label>
+          <select id="category" aria-label="Категорія">
+            <option value="">Усі категорії</option>
+          </select>
+          <select id="sort" aria-label="Сортування">
+            <option value="">Сортування</option>
+            <option value="price-asc">Ціна ↑</option>
+            <option value="price-desc">Ціна ↓</option>
+            <option value="stock-asc">Залишок ↑</option>
+            <option value="stock-desc">Залишок ↓</option>
+          </select>
+          <label class="check"><input type="checkbox" id="reorder-only"> Лише до замовлення</label>
+          <button type="button" id="clear-filters" disabled>Скинути</button>
+        </form>
+        <table aria-label="Складські залишки">
+          <thead>
+            <tr>
+              <th scope="col">Назва товару</th>
+              <th scope="col">Категорія</th>
+              <th scope="col">Постачальник</th>
+              <th scope="col" class="number">
+                <button type="button" data-sort="price">Ціна, USD</button>
+              </th>
+              <th scope="col" class="number">
+                <button type="button" data-sort="stock">Залишок</button>
+              </th>
+              <th scope="col">Статус</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" hidden>Товарів не знайдено. Змініть умови пошуку або скиньте фільтри.</div>
+      </section>
+    </div>
+  </main>
+  <template id="product-row">
+    <tr>
+      <th scope="row"></th>
+      <td data-label="Категорія"></td>
+      <td data-label="Постачальник"></td>
+      <td class="number" data-label="Ціна, USD"></td>
+      <td class="number" data-label="Залишок"></td>
+      <td><span class="status"></span></td>
+    </tr>
+  </template>
+</body>
+</html>

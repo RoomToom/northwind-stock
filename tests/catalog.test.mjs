@@ -1,0 +1,108 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Product, selectProducts, summarize } from "../products.js";
+import { loadProducts } from "../northwind.js";
+
+function row(overrides = {}) {
+  return {
+    ProductName: "Chai", Category: { CategoryName: "Beverages" },
+    Supplier: { CompanyName: "Exotic Liquids" },
+    UnitPrice: 18, UnitsInStock: 3, ReorderLevel: 3, Discontinued: false,
+    ...overrides
+  };
+}
+
+test("reorder includes the threshold and zero, regardless of pending orders", () => {
+  for (const [stock, threshold, discontinued, expected] of [
+    [2, 3, false, true], [3, 3, false, true], [4, 3, false, false],
+    [0, 0, false, true], [0, 3, true, false], [3, 3, true, false]
+  ]) {
+    const product = new Product(row({
+      UnitsInStock: stock, ReorderLevel: threshold,
+      Discontinued: discontinued, UnitsOnOrder: 100
+    }));
+    assert.equal(product.needsReorder(), expected);
+  }
+});
+
+test("summary includes discontinued stock and preserves fractional prices", () => {
+  const active = new Product(row({ UnitPrice: 0.1 }));
+  const retired = new Product(row({ UnitPrice: 2.125, Discontinued: true }));
+  assert.equal(retired.stockValue, 6.375);
+  assert.deepEqual(summarize([active, retired]), { count: 2, reorder: 1, value: 6.675 });
+  assert.deepEqual(summarize([]), { count: 0, reorder: 0, value: 0 });
+});
+
+test("search, category and reorder filters intersect before totals are calculated", () => {
+  const products = [
+    new Product(row()),
+    new Product(row({ ProductName: "Chang", UnitsInStock: 7 })),
+    new Product(row({ ProductName: "Coffee" })),
+    new Product(row({ ProductName: "Chai syrup", Category: { CategoryName: "Condiments" } }))
+  ];
+  const visible = selectProducts(products, {
+    search: " cHA ", category: "Beverages", reorderOnly: true
+  });
+  assert.deepEqual(visible, [products[0]]);
+  assert.deepEqual(summarize(visible), { count: 1, reorder: 1, value: 54 });
+  assert.deepEqual(selectProducts(products, { search: "missing" }), []);
+});
+
+test("sort is numeric, stable on ties and never reorders the catalog", () => {
+  const a = new Product(row({ UnitPrice: 20, UnitsInStock: 2 }));
+  const b = new Product(row({ UnitPrice: 3, UnitsInStock: 12 }));
+  const c = new Product(row({ UnitPrice: 3, UnitsInStock: 3 }));
+  const products = [a, b, c];
+  const sorted = sort => selectProducts(products, { search: "", sort });
+  assert.deepEqual(sorted("price-asc"), [b, c, a]);
+  assert.deepEqual(sorted("price-desc"), [a, b, c]);
+  assert.deepEqual(sorted("stock-asc"), [a, c, b]);
+  assert.deepEqual(sorted("stock-desc"), [b, c, a]);
+  assert.deepEqual(products, [a, b, c]);
+});
+
+test("relative and absolute next links are followed until the last page", async () => {
+  const urls = [];
+  const products = await loadProducts(async url => {
+    urls.push(url.href);
+    const links = ["Products?$skiptoken=20", new URL("Products?$skiptoken=40", url).href];
+    return Response.json({
+      value: [row({ ProductName: "Item " + urls.length })],
+      "@odata.nextLink": links[urls.length - 1]
+    });
+  });
+  assert.deepEqual(urls.slice(1), ["20", "40"].map(token =>
+    "https://services.odata.org/V4/Northwind/Northwind.svc/Products?$skiptoken=" + token
+  ));
+  assert.deepEqual(products.map(p => p.name), ["Item 1", "Item 2", "Item 3"]);
+  assert.equal(products[2].supplier, "Exotic Liquids");
+});
+
+test("a failed second page rejects the entire load", async () => {
+  const pages = [
+    Response.json({ value: [row()], "@odata.nextLink": "?page=2" }),
+    new Response(null, { status: 503 })
+  ];
+  await assert.rejects(loadProducts(async () => pages.shift()), /HTTP 503/);
+});
+
+test("looping or foreign links are rejected before a second request", async () => {
+  for (const link of [null, "https://example.com/Products"]) {
+    let requests = 0;
+    await assert.rejects(loadProducts(async url => {
+      requests++;
+      assert.equal(requests, 1);
+      return Response.json({ value: [], "@odata.nextLink": link ?? url.href });
+    }), /pagination/);
+  }
+});
+
+test("invalid records never silently turn into zeroes or active products", async () => {
+  for (const invalid of [{ UnitPrice: null }, { UnitsInStock: "0" },
+    { Category: null }, { Supplier: {} }, { Discontinued: "false" }]) {
+    await assert.rejects(loadProducts(async () =>
+      Response.json({ value: [row(invalid)] })), /Invalid Northwind product/);
+  }
+  await assert.rejects(loadProducts(async () => Response.json({})), /Invalid Northwind response/);
+  assert.deepEqual(await loadProducts(async () => Response.json({ value: [] })), []);
+});
