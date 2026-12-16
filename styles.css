@@ -43,7 +43,6 @@ header { background: white; border-bottom: 1px solid var(--border); }
 }
 .bar { min-height: 70px; justify-content: space-between; }
 .brand { font-size: 21px; font-weight: 700; letter-spacing: -.6px; }
-.brand svg { width: 35px; height: 35px; color: var(--blue); }
 .sync { gap: 20px; font-size: 14px; }
 #updated { color: var(--muted); font-size: 13px; }
 #reload, #retry {
@@ -216,7 +215,7 @@ tbody tr:hover { background-color: #edf5ff; }
 @media (max-width: 760px) {
   .bar { min-height: 60px; }
   .brand { font-size: 18px; gap: 7px; }
-  .brand svg { width: 30px; height: 30px; }
+  .brand img { width: 30px; height: 30px; }
   #updated { display: none; }
   #reload { padding: 8px 11px; gap: 6px; }
   main { padding-top: 22px; }
