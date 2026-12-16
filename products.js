@@ -1,3 +1,6 @@
+// Northwind unit prices have four decimal places. Round to cents only for display.
+const PRICE_SCALE = 10_000;
+
 export class Product {
   constructor(row) {
     this.name = row.ProductName;
@@ -22,14 +25,19 @@ export class Product {
   }
 
   get stockValue() {
-    return this.price * this.stock;
+    const scaledPrice = Math.round(this.price * PRICE_SCALE);
+    return scaledPrice * this.stock / PRICE_SCALE;
   }
 }
 
+function searchKey(text) {
+  return text.normalize("NFC").toLowerCase().replaceAll("ß", "ss");
+}
+
 export function selectProducts(products, { search, category, reorderOnly, sort }) {
-  const query = search.trim().toLowerCase();
+  const query = searchKey(search.trim());
   const visible = products.filter(product =>
-    product.name.toLowerCase().includes(query) &&
+    searchKey(product.name).includes(query) &&
     (!category || product.category === category) &&
     (!reorderOnly || product.needsReorder())
   );
@@ -43,13 +51,11 @@ export function selectProducts(products, { search, category, reorderOnly, sort }
 }
 
 export function summarize(products) {
-  // Keep Northwind's four decimal places until the final display rounding.
-  const scale = 10_000;
   let reorder = 0;
-  let value = 0;
+  let scaledValue = 0;
   for (const product of products) {
     if (product.needsReorder()) reorder++;
-    value += Math.round(product.stockValue * scale);
+    scaledValue += Math.round(product.stockValue * PRICE_SCALE);
   }
-  return { count: products.length, reorder, value: value / scale };
+  return { count: products.length, reorder, value: scaledValue / PRICE_SCALE };
 }

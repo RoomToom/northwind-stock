@@ -33,6 +33,23 @@ test("summary includes discontinued stock and preserves fractional prices", () =
   assert.deepEqual(summarize([]), { count: 0, reorder: 0, value: 0 });
 });
 
+test("a fractional unit price gives the same stock value in a row and its summary", () => {
+  const product = new Product(row({ UnitPrice: 1.005, UnitsInStock: 3 }));
+  assert.equal(product.stockValue, 3.015);
+  assert.equal(summarize([product]).value, product.stockValue);
+});
+
+test("search matches German sharp S and equivalent Unicode accents", () => {
+  const sauce = new Product(row({ ProductName: "Original Frankfurter grüne Soße" }));
+  const spread = new Product(row({ ProductName: "NuNuCa Nuß-Nougat-Creme" }));
+  const searchFor = search => selectProducts([sauce, spread], { search });
+
+  assert.deepEqual(searchFor("SOSSE"), [sauce]);
+  assert.deepEqual(searchFor("SOẞE"), [sauce]);
+  assert.deepEqual(searchFor("NUSS"), [spread]);
+  assert.deepEqual(searchFor("GRÜNE".normalize("NFD")), [sauce]);
+});
+
 test("search, category and reorder filters intersect before totals are calculated", () => {
   const products = [
     new Product(row()),
@@ -59,6 +76,19 @@ test("sort is numeric, stable on ties and never reorders the catalog", () => {
   assert.deepEqual(sorted("stock-asc"), [a, c, b]);
   assert.deepEqual(sorted("stock-desc"), [b, c, a]);
   assert.deepEqual(products, [a, b, c]);
+});
+
+test("the first request selects the product fields and expands both related names", async () => {
+  await loadProducts(async url => {
+    const fields = url.searchParams.get("$select").split(",");
+    for (const field of ["ProductName", "UnitPrice", "UnitsInStock", "ReorderLevel", "Discontinued"]) {
+      assert.ok(fields.includes(field), `Missing product field: ${field}`);
+    }
+    const expand = url.searchParams.get("$expand");
+    assert.match(expand, /Category\(\$select=CategoryName\)/);
+    assert.match(expand, /Supplier\(\$select=CompanyName\)/);
+    return Response.json({ value: [] });
+  });
 });
 
 test("relative and absolute next links are followed until the last page", async () => {
