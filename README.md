@@ -48,6 +48,6 @@ The tests cover reorder thresholds, stock valuation, combined filters, Unicode s
 
 ## Time and limitations
 
-The initial AI-assisted implementation, tests and documentation took about 10 minutes before the first deployment. The four additional features and their local checks took about 7 more minutes. All requested features are implemented.
+The initial AI-assisted implementation, tests and documentation took about 30 minutes before the first deployment. The four additional features and their local checks took about 20 more minutes. All requested features are implemented. In total, 3–4 hours were spent.
 
 The mobile layout was checked in Edge at a viewport width of 375 CSS pixels. If Northwind is unavailable on the first visit, the dashboard offers a retry.
