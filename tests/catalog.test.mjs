@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Product, selectProducts, summarize } from "../products.js";
 import { loadProducts } from "../northwind.js";
+import { buildCsv } from "../csv.js";
 
 function row(overrides = {}) {
   return {
-    ProductName: "Chai", Category: { CategoryName: "Beverages" },
-    Supplier: { CompanyName: "Exotic Liquids" },
-    UnitPrice: 18, UnitsInStock: 3, ReorderLevel: 3, Discontinued: false,
+    ProductID: 1, ProductName: "Chai", Category: { CategoryName: "Beverages" },
+    Supplier: { CompanyName: "Exotic Liquids", Country: "UK" },
+    UnitPrice: 18, UnitsInStock: 3, UnitsOnOrder: 0, ReorderLevel: 3, Discontinued: false,
     ...overrides
   };
 }
@@ -50,15 +51,16 @@ test("search matches German sharp S and equivalent Unicode accents", () => {
   assert.deepEqual(searchFor("GRÜNE".normalize("NFD")), [sauce]);
 });
 
-test("search, category and reorder filters intersect before totals are calculated", () => {
+test("search, category, supplier and reorder filters intersect before totals are calculated", () => {
   const products = [
     new Product(row()),
     new Product(row({ ProductName: "Chang", UnitsInStock: 7 })),
     new Product(row({ ProductName: "Coffee" })),
-    new Product(row({ ProductName: "Chai syrup", Category: { CategoryName: "Condiments" } }))
+    new Product(row({ ProductName: "Chai syrup", Category: { CategoryName: "Condiments" } })),
+    new Product(row({ ProductName: "Chai tea", Supplier: { CompanyName: "Mayumi's", Country: "Japan" } }))
   ];
   const visible = selectProducts(products, {
-    search: " cHA ", category: "Beverages", reorderOnly: true
+    search: " cHA ", category: "Beverages", supplier: "Exotic Liquids", reorderOnly: true
   });
   assert.deepEqual(visible, [products[0]]);
   assert.deepEqual(summarize(visible), { count: 1, reorder: 1, value: 54 });
@@ -78,15 +80,52 @@ test("sort is numeric, stable on ties and never reorders the catalog", () => {
   assert.deepEqual(products, [a, b, c]);
 });
 
-test("the first request selects the product fields and expands both related names", async () => {
+test("name sorting handles accents and keeps the catalog in its original order", () => {
+  const products = ["Zest", "Éclair", "apple"].map(ProductName => new Product(row({ ProductName })));
+  const names = sort => selectProducts(products, { search: "", sort }).map(p => p.name);
+  assert.deepEqual(names("name-asc"), ["apple", "Éclair", "Zest"]);
+  assert.deepEqual(names("name-desc"), ["Zest", "Éclair", "apple"]);
+  assert.deepEqual(names(""), ["Zest", "Éclair", "apple"]);
+});
+
+test("CSV includes only the filtered rows in display order with the correct status", () => {
+  const products = [
+    new Product(row({ ProductName: "Tea", Discontinued: true })),
+    new Product(row({ ProductName: "Chai", UnitsOnOrder: 10 })),
+    new Product(row({ ProductName: "Milk", Category: { CategoryName: "Dairy Products" } }))
+  ];
+  const visible = selectProducts(products, { search: "", category: "Beverages", sort: "name-asc" });
+  assert.equal(buildCsv(visible), [
+    "Product name,Category,Supplier,Unit price (EUR),In stock,Status",
+    '"Chai","Beverages","Exotic Liquids",18,3,"Reorder needed"',
+    '"Tea","Beverages","Exotic Liquids",18,3,"Discontinued"',
+    ""
+  ].join("\r\n"));
+});
+
+test("CSV quotes separators, newlines and double quotes and protects formula-like labels", () => {
+  const product = new Product(row({
+    ProductName: 'Café, "dark"\nroast',
+    Category: { CategoryName: "  =1+1" },
+    Supplier: { CompanyName: "@store", Country: "UK" }
+  }));
+  const csv = buildCsv([product]);
+  assert.ok(csv.includes('"Café, ""dark""\nroast"'));
+  assert.ok(csv.includes(`"'  =1+1","'@store"`));
+});
+
+test("the first request selects all fields for the table and the details dialog", async () => {
   await loadProducts(async url => {
     const fields = url.searchParams.get("$select").split(",");
-    for (const field of ["ProductName", "UnitPrice", "UnitsInStock", "ReorderLevel", "Discontinued"]) {
+    for (const field of ["ProductID", "ProductName", "UnitPrice", "UnitsInStock",
+      "UnitsOnOrder", "ReorderLevel", "Discontinued"]) {
       assert.ok(fields.includes(field), `Missing product field: ${field}`);
     }
     const expand = url.searchParams.get("$expand");
     assert.match(expand, /Category\(\$select=CategoryName\)/);
-    assert.match(expand, /Supplier\(\$select=CompanyName\)/);
+    const supplierFields = expand.match(/Supplier\(\$select=([^)]+)\)/)[1].split(",");
+    assert.ok(supplierFields.includes("CompanyName"));
+    assert.ok(supplierFields.includes("Country"));
     return Response.json({ value: [] });
   });
 });
@@ -129,6 +168,7 @@ test("looping or foreign links are rejected before a second request", async () =
 
 test("invalid records never silently turn into zeroes or active products", async () => {
   for (const invalid of [{ UnitPrice: null }, { UnitsInStock: "0" },
+    { ProductID: null }, { UnitsOnOrder: "3" }, { Supplier: { CompanyName: "Test" } },
     { Category: null }, { Supplier: {} }, { Discontinued: "false" }]) {
     await assert.rejects(loadProducts(async () =>
       Response.json({ value: [row(invalid)] })), /Invalid Northwind product/);

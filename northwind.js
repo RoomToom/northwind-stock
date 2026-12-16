@@ -1,8 +1,8 @@
 import { Product } from "./products.js";
 
 const endpoint = "https://services.odata.org/V4/Northwind/Northwind.svc/Products";
-const query = "?$select=ProductName,UnitPrice,UnitsInStock,ReorderLevel,Discontinued" +
-  "&$expand=Category($select=CategoryName),Supplier($select=CompanyName)";
+const query = "?$select=ProductID,ProductName,UnitPrice,UnitsInStock,UnitsOnOrder,ReorderLevel,Discontinued" +
+  "&$expand=Category($select=CategoryName),Supplier($select=CompanyName,Country)";
 
 export async function loadProducts(request = fetch) {
   const products = [];

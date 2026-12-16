@@ -26,7 +26,13 @@
   </header>
 
   <main class="container">
-    <h1>Stock overview</h1>
+    <div class="page-heading">
+      <h1>Stock overview</h1>
+      <button id="export" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        Export CSV
+      </button>
+    </div>
     <noscript>Enable JavaScript in your browser to load products.</noscript>
     <div id="loading" role="status" hidden>Loading the Northwind catalog…</div>
     <div id="error" role="alert" hidden>
@@ -63,17 +69,22 @@
         <form id="filters" role="search">
           <label class="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
-            <input id="search" type="search" aria-label="Search by product name" placeholder="Search by product name…" autocomplete="off">
+            <input id="search" type="search" aria-label="Search by product name" placeholder="Search by name…" autocomplete="off">
           </label>
           <select id="category" aria-label="Category">
             <option value="">All categories</option>
           </select>
           <select id="sort" aria-label="Sort by">
             <option value="">Sort by</option>
+            <option value="name-asc">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
             <option value="price-asc">Price ↑</option>
             <option value="price-desc">Price ↓</option>
             <option value="stock-asc">In stock ↑</option>
             <option value="stock-desc">In stock ↓</option>
+          </select>
+          <select id="supplier" aria-label="Supplier">
+            <option value="">All suppliers</option>
           </select>
           <label class="check"><input type="checkbox" id="reorder-only"> Reorder needed only</label>
           <button type="button" id="clear-filters" disabled>Reset</button>
@@ -81,7 +92,7 @@
         <table aria-label="Stock overview">
           <thead>
             <tr>
-              <th scope="col">Product name</th>
+              <th scope="col"><button type="button" data-sort="name">Product name</button></th>
               <th scope="col">Category</th>
               <th scope="col">Supplier</th>
               <th scope="col" class="number">
@@ -101,7 +112,7 @@
   </main>
   <template id="product-row">
     <tr>
-      <th scope="row"></th>
+      <th scope="row"><button class="product-name" type="button" aria-haspopup="dialog"></button></th>
       <td data-label="Category"></td>
       <td data-label="Supplier"></td>
       <td class="number" data-label="Unit price (EUR)"></td>
@@ -109,5 +120,35 @@
       <td><span class="status"></span></td>
     </tr>
   </template>
+
+  <dialog id="details" aria-labelledby="detail-name">
+    <form method="dialog">
+      <div class="dialog-heading">
+        <div>
+          <span class="product-id">Product ID <span id="detail-id"></span></span>
+          <h2 id="detail-name"></h2>
+        </div>
+        <button class="dismiss" aria-label="Close details" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
+      </div>
+      <div id="detail-status"><span class="status"></span></div>
+      <h3>Product information</h3>
+      <dl>
+        <dt>Category</dt><dd id="detail-category"></dd>
+        <dt>Supplier</dt><dd id="detail-supplier"></dd>
+        <dt>Country</dt><dd id="detail-country"></dd>
+      </dl>
+      <h3>Inventory</h3>
+      <dl>
+        <dt>Unit price</dt><dd id="detail-price"></dd>
+        <dt>In stock</dt><dd id="detail-stock"></dd>
+        <dt>Reorder level</dt><dd id="detail-level"></dd>
+        <dt>Units on order</dt><dd id="detail-on-order"></dd>
+        <dt>Stock value</dt><dd id="detail-value"></dd>
+      </dl>
+      <button class="close">Close</button>
+    </form>
+  </dialog>
 </body>
 </html>
