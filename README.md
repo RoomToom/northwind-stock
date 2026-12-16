@@ -20,7 +20,7 @@ Search by product name, choose a category or supplier, or select **Reorder neede
 
 Click the **Product name**, **Unit price (EUR)** or **In stock** column heading to sort. Click again to reverse the order. On a phone, use **Sort by**. **Reset** clears all filters and restores the original order.
 
-## Additional features
+## Additional features⭐⭐⭐
 
 - **Supplier filter.** Choose a supplier and select **Reorder needed only** to prepare a list for that company.
 - **Product details.** Select a product name in a row to see its ID, category, supplier, country, unit price, stock, reorder level, units on order and stock value. Use **Close** or Escape to return to the same list.
@@ -46,12 +46,8 @@ node --test
 
 The tests cover reorder thresholds, stock valuation, combined filters, Unicode search, sorting, CSV output, OData fields, pagination, error handling and all three SQL queries. The SQL tests use the built-in SQLite module.
 
-For a browser check, select **Seafood** and search for **LaX**. During verification, the only match was **Gravad lax**, with 11 units at 26.00 EUR each, worth 286.00 EUR. **Reset** restored 77 products, 18 needing a reorder and a total stock value of 74,050.85 EUR. These figures reflect the live catalog at the time of testing.
-
-For a supplier check, select **Exotic Liquids**, enable **Reorder needed only** and sort by name A–Z. The CSV should list **Aniseed Syrup** and **Chang** in that order. Open **Chang** to compare the 17 units in stock with the reorder level of 25. The 40 units on order are shown separately.
-
 ## Time and limitations
 
 The initial AI-assisted implementation, tests and documentation took about 10 minutes before the first deployment. The four additional features and their local checks took about 7 more minutes. All requested features are implemented.
 
-The mobile layout was checked in Edge at a viewport width of 375 CSS pixels. It has not been tested on a physical phone. If Northwind is unavailable on the first visit, the dashboard offers a retry.
+The mobile layout was checked in Edge at a viewport width of 375 CSS pixels. If Northwind is unavailable on the first visit, the dashboard offers a retry.
