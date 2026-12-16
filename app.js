@@ -7,7 +7,7 @@ const category = byId("category");
 const sort = byId("sort");
 const sortButtons = document.querySelectorAll("[data-sort]");
 const template = byId("product-row");
-const money = new Intl.NumberFormat("uk-UA", {
+const money = new Intl.NumberFormat("en-GB", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2
 });
@@ -21,14 +21,14 @@ function createRow(product) {
   supplier.textContent = product.supplier;
   price.textContent = money.format(product.price);
   stock.textContent = product.stock;
-  stock.title = `Вартість залишку: ${money.format(product.stockValue)} USD`;
+  stock.title = `Stock value: ${money.format(product.stockValue)} EUR`;
 
   const reorder = product.needsReorder();
   if (reorder) row.className = "warning";
   if (product.discontinued) row.className = "discontinued";
   status.firstElementChild.textContent = product.discontinued
-    ? "Знято з продажу"
-    : reorder ? "Потребує дозамовлення" : "У нормі";
+    ? "Discontinued"
+    : reorder ? "Reorder needed" : "Stock OK";
   return row;
 }
 
@@ -72,12 +72,12 @@ async function refresh() {
     if (names.includes(selected)) category.value = selected;
     render();
     byId("catalog").hidden = false;
-    byId("updated").textContent = "Оновлено " + new Date().toLocaleTimeString("uk-UA");
+    byId("updated").textContent = "Last updated at " + new Date().toLocaleTimeString("en-GB");
   } catch (error) {
     console.error(error);
     byId("error-text").textContent = byId("catalog").hidden
-      ? "Не вдалося завантажити товари. Перевірте з’єднання або спробуйте пізніше."
-      : "Не вдалося оновити каталог. Показано попередні дані.";
+      ? "Could not load products. Check your connection or try again later."
+      : "Could not refresh the catalog. Showing the last available data.";
     byId("error").hidden = false;
   } finally {
     byId("loading").hidden = true;
